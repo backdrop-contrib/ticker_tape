@@ -10,7 +10,6 @@
 function ticker_tape_autoload_info() {
   return array(
     'ticker_tape_horizontal_plugin_style' => 'styles/ticker_tape_horizontal_plugin_style.inc',
-    'CarlosRios\PHP_CSS' => 'includes/class-php-css.php'
   );
 }
 

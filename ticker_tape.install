@@ -1,0 +1,15 @@
+<?php
+/**
+ * @file
+ * Install and update functions for Ticker Tape.
+ */
+
+/**
+ * Delete public://tickertape.css: the settings are now added inline.
+ */
+function ticker_tape_update_1000() {
+  $uri = 'public://tickertape.css';
+  if (file_exists($uri)) {
+    file_unmanaged_delete($uri);
+  }
+}

@@ -14,6 +14,8 @@ class ticker_tape_horizontal_plugin_style extends views_plugin_style {
     $options['ticker_padding_item'] = array('default' => "0em 2em");
     $options['ticker_padding_field'] = array('default' => "0em 1em");
     $options['ticker_duration'] = array('default' => 30);
+    // Pixels per second; 0 = use the duration above.
+    $options['ticker_speed'] = array('default' => 0);
     $options['ticker_height'] = array('default' => "150px");
     $options['ticker_flex_direction'] = array('default' => 0);
 
@@ -60,7 +62,16 @@ class ticker_tape_horizontal_plugin_style extends views_plugin_style {
       '#min' => 1,
       '#max' => 9999,
       '#default_value' => $this->options['ticker_duration'],
-      '#description' => t('The ticker tape will take this many seconds to complete one full loop.  The longer the Ticker is, the faster it will scroll.'),
+      '#description' => t('The ticker tape will take this many seconds to complete one full loop.  The longer the Ticker is, the faster it will scroll. Ignored when a speed is set below, except for visitors without JavaScript.'),
+    );
+    $form['ticker_speed'] = array(
+      '#type' => 'number',
+      '#title' => t('Speed in pixels per second.'),
+      '#min' => 0,
+      '#max' => 2000,
+      '#step' => 1,
+      '#default_value' => $this->options['ticker_speed'],
+      '#description' => t('When set, this overrides the duration in seconds. Scroll at this steady speed however long the ticker is, e.g. 100. The duration is worked out in the browser from the width of the ticker, and again when the window is resized. 0 uses the duration in seconds instead.'),
     );
     $form['ticker_flex_direction'] = array(
       '#type' => 'radios',

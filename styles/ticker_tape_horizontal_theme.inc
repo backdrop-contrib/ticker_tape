@@ -1,70 +1,79 @@
 <?php
-
-use CarlosRios\PHP_CSS;
+/**
+ * @file
+ * Preprocess for the Horizontal Ticker Tape style.
+ */
 
 /**
- * Implementation of template preprocess for the view.
+ * Implements template_preprocess_HOOK() for the ticker tape style.
+ *
+ * Adds the style's settings (height, duration, padding, flex direction) as
+ * inline CSS scoped to this view and display, so a change to the settings
+ * shows on the next page load and several tickers on one site keep their own
+ * settings.
+ *
+ * Until 1.x-1.0.3 the settings were written to public://tickertape.css on
+ * every render and added as a file. With CSS aggregation on, Backdrop reused
+ * the old aggregate and browsers their cached copy, so a saved change did
+ * not appear until all caches were cleared; and every ticker shared one file.
+ *
+ * @param array $variables
+ *   The template variables, with 'view'.
  */
-function template_preprocess_ticker_tape_horizontal_plugin_style(&$variables) {
-
+function template_preprocess_ticker_tape_horizontal_plugin_style(array &$variables) {
   template_preprocess_views_view_unformatted($variables);
 
   $view = $variables['view'];
-  $style = $view->style_plugin;
-  $options = $style->options;
+  $options = $view->style_plugin->options;
 
-  // Padding for the each selection of the results and for each field.
-  // The row/selection is then combined into one line.
-  $ticker_padding_item = $options['ticker_padding_item'];
-  $ticker_padding_field = $options['ticker_padding_field'];
+  $directions = array(
+    0 => 'row',
+    1 => 'column',
+    2 => 'row-reverse',
+    3 => 'column-reverse',
+  );
+  $direction = isset($directions[$options['ticker_flex_direction']]) ? $directions[$options['ticker_flex_direction']] : 'row';
 
-  // Duration in seconds
-  $ticker_duration = $options['ticker_duration'];
-
-  // Height of the ticker wrapper
-  $ticker_height = $options['ticker_height'];
-
-  // CSS flex-direction
-  $flexvalue = $options['ticker_flex_direction'];
-
-  if ($flexvalue == 0) {
-      $ticker_flexdirection = 'row';
-    } elseif ($flexvalue == 1) {
-      $ticker_flexdirection = 'column';
-    } elseif ($flexvalue == 2) {
-      $ticker_flexdirection = 'row-reverse';
-    } elseif ($flexvalue == 3) {
-      $ticker_flexdirection = 'column-reverse';
-    }
-
-  //Add CSS for this View
-  $viewname = str_replace('_', '-', $view->name);
-  $module_path = backdrop_get_path('module', 'ticker_tape');
-
-  $css = new PHP_CSS();
-
-  $css->set_selector( '.view-' . $viewname );
-  $css->add_property( 'overflow', 'hidden');
-
-  $css->set_selector( '.ticker-wrap' );
-  $css->add_property( 'height', $ticker_height );
-
-  $css->set_selector( '.ticker' );
-  $css->add_property( 'animation-duration', $ticker_duration . 's;' );
-
-  $css->set_selector( '.ticker__item' );
-  $css->add_property( 'padding', $ticker_padding_item );
-
-  $css->set_selector( '.ticker .views-row' );
-  $css->add_property( 'padding', $ticker_padding_field );
-
-
-  $css->set_selector( '.ticker .views-row' );
-  $css->add_property( 'flex-direction', $ticker_flexdirection );
-
-  // I believe it's best to save this css file to the public directory.
-  file_put_contents('public://tickertape.css', $css->css_output());
-  backdrop_add_css('public://tickertape.css');
+  $scope = '.view-id-' . backdrop_clean_css_identifier($view->name) . '.view-display-id-' . backdrop_clean_css_identifier($view->current_display);
+  $css = $scope . '{overflow:hidden}';
+  $css .= $scope . ' .ticker-wrap{height:' . ticker_tape_css_value($options['ticker_height'], 'auto') . '}';
+  $css .= $scope . ' .ticker{animation-duration:' . max(1, (int) $options['ticker_duration']) . 's}';
+  // Each item is one element carrying both .ticker__item and .views-row, so
+  // the item padding and flex direction go on .ticker__item, and the field
+  // padding on its children (the fields). Before 1.x-1.0.4 the field rule was
+  // ".ticker .views-row", which out-ranked ".ticker__item" on the same
+  // element, so "Padding between items" never applied.
+  $css .= $scope . ' .ticker .ticker__item{padding:' . ticker_tape_css_value($options['ticker_padding_item'], '0') . ';flex-direction:' . $direction . '}';
+  $css .= $scope . ' .ticker .ticker__item > *{padding:' . ticker_tape_css_value($options['ticker_padding_field'], '0') . '}';
 
   backdrop_add_css(backdrop_get_path('module', 'ticker_tape') . '/css/ticker_tape.css');
+  backdrop_add_css($css, array('type' => 'inline'));
+
+  // A steady speed in pixels per second: the script works out the duration
+  // from the width; the duration above stays as the no-JavaScript fallback.
+  $speed = isset($options['ticker_speed']) ? (int) $options['ticker_speed'] : 0;
+  $variables['wrap_attributes'] = array('class' => array('ticker-wrap'));
+  if ($speed > 0) {
+    $variables['wrap_attributes']['data-ticker-speed'] = $speed;
+    backdrop_add_js(backdrop_get_path('module', 'ticker_tape') . '/js/ticker_tape.js');
+  }
+}
+
+/**
+ * A setting as a safe CSS value: lengths and keywords only.
+ *
+ * The value goes inside a style element, so anything that could end the
+ * declaration or the element (; { } < > quotes) must never reach it.
+ *
+ * @param string $value
+ *   The setting, e.g. "0 2em" or "150px".
+ * @param string $default
+ *   Used when the setting holds anything else.
+ *
+ * @return string
+ *   The value, or the default.
+ */
+function ticker_tape_css_value($value, $default) {
+  $value = trim((string) $value);
+  return preg_match('/^[a-zA-Z0-9.%\s-]{1,60}$/', $value) ? $value : $default;
 }
