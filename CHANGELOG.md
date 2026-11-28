@@ -1,5 +1,7 @@
 # Changelog
 
+## 1.x-1.0.5 (unreleased)
+
 ## 1.x-1.0.4 (2026-11-28)
 
 Git tag: `1.x-1.0.4`.
