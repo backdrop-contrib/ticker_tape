@@ -34,7 +34,11 @@ function template_preprocess_ticker_tape_horizontal_plugin_style(array &$variabl
   );
   $direction = isset($directions[$options['ticker_flex_direction']]) ? $directions[$options['ticker_flex_direction']] : 'row';
 
-  $scope = '.view-id-' . backdrop_clean_css_identifier($view->name) . '.view-display-id-' . backdrop_clean_css_identifier($view->current_display);
+  // Views puts the raw machine names on the wrapper (view-id-my_view,
+  // view-display-id-block_1; see template_preprocess_views_view()), so they
+  // must not go through backdrop_clean_css_identifier(), which turns "_" into
+  // "-" and so never matches. Machine names are [a-z0-9_]; strip anything else.
+  $scope = '.view-id-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $view->name) . '.view-display-id-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $view->current_display);
   $css = $scope . '{overflow:hidden}';
   $css .= $scope . ' .ticker-wrap{height:' . ticker_tape_css_value($options['ticker_height'], 'auto') . '}';
   $css .= $scope . ' .ticker{animation-duration:' . max(1, (int) $options['ticker_duration']) . 's}';

@@ -2,6 +2,10 @@
 
 ## 1.x-1.0.5 (unreleased)
 
+### Fixed
+- Settings (duration, height, padding) had no effect on views or displays whose machine name contains an underscore, e.g. `block_1`, and with speed at 0 the ticker stood still. Regression in 1.x-1.0.4: the CSS selector turned `_` into `-`, but Views keeps the raw names in its classes.
+- The ticker now has a default duration of 30 seconds, so it keeps scrolling even if its settings fail to apply.
+
 ## 1.x-1.0.4 (2026-11-28)
 
 Git tag: `1.x-1.0.4`.

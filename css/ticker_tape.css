@@ -46,6 +46,8 @@
             animation-timing-function: linear;
    -webkit-animation-name: ticker;
            animation-name: ticker;
+    /* Fallback; the view's own duration (inline CSS) overrides it. */
+    animation-duration: 30s;
 
   }
 
